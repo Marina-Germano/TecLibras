@@ -114,9 +114,7 @@ namespace TecLibrasApi.Services
         {
             var todos = await _usuarioRepository.ObterTodosAsync();
             // Filtra para listar Alunos e Intérpretes (ocultando o próprio ADM da lista de gestão)
-            var lista = todos
-                .Where(u => u.Perfil != "ADM")
-                .Select(MapearParaDto);
+            var lista = todos.Select(MapearParaDto);
 
             return Result<IEnumerable<UsuarioResponseDto>>.Ok(lista);
         }

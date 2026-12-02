@@ -191,20 +191,21 @@ document.addEventListener("DOMContentLoaded", () => {
       const usuarios = resultado.dados || [];
 
       // Filtra apenas usuários aprovados como INTÉRPRETE
-      const interpretes = usuarios.filter(u => u.perfil === "INTÉRPRETE");
-      //const admin = usuarios.filter(u => u.perfil === "ADMIN");
+      const aptos = usuarios.filter(u => u.perfil === "INTÉRPRETE" || u.perfil === "ADM");
 
       selectInterprete.innerHTML = '<option value="" disabled selected>Selecione o intérprete...</option>';
 
-      if (interpretes.length === 0) {
+      if (aptos.length === 0) {
         selectInterprete.innerHTML += '<option value="" disabled>Nenhum intérprete aprovado encontrado</option>';
         return;
       }
 
-      interpretes.forEach(interp => {
+      aptos.forEach(pessoa => {
         const option = document.createElement("option");
-        option.value = interp.id; // Envia o ID para a API
-        option.textContent = interp.nome; // Mostra o Nome na tela
+        option.value = pessoa.id; // Envia o ID para a API
+        option.textContent = pessoa.perfil === "ADM"
+          ? `${pessoa.nome} (Administrador)`
+          : pessoa.nome;
         selectInterprete.appendChild(option);
       });
 
@@ -214,7 +215,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         // Bônus: se quem está logado agora é um intérprete, já pré-seleciona o nome dele!
         const idLogado = localStorage.getItem("teclibras_id");
-        if (idLogado && interpretes.some(i => String(i.id) === String(idLogado))) {
+        if (idLogado && aptos.some(i => String(i.id) === String(idLogado))) {
           selectInterprete.value = String(idLogado);
         }
       }
