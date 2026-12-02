@@ -16,14 +16,23 @@ document.addEventListener("DOMContentLoaded", () => {
   const loggedContainer = document.getElementById("logged-container");
 
   if (usernameDisplay) usernameDisplay.innerText = username;
+  const avatarUrl = localStorage.getItem("teclibras_avatar");
+  const userMenuIcon = document.getElementById("user-menu-btn");
+  if (avatarUrl && userMenuIcon) {
+    userMenuIcon.innerHTML = `<img src="${avatarUrl}" referrerpolicy="no-referrer" alt="Foto de perfil" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
+    userMenuIcon.style.padding = "0";
+    userMenuIcon.style.overflow = "hidden";
+  }
   if (loginFormContainer) loginFormContainer.style.display = "none";
   if (loggedContainer) loggedContainer.style.display = "block";
+
+  document.body.classList.remove("perfil-professor", "perfil-interprete");
 
   if (role === "professor") {
     document.body.classList.add("perfil-professor");
     atualizarNotificacoesAdmin();
-  } else {
-    document.body.classList.remove("perfil-professor");
+  } else if (role === "interprete") {
+    document.body.classList.add("perfil-interprete");
   }
 
   carregarSinais();
@@ -31,66 +40,149 @@ document.addEventListener("DOMContentLoaded", () => {
   // ===================================================
   // LÓGICA DE NOTIFICAÇÕES E GESTÃO DE INTÉRPRETES
   // ===================================================
-  function atualizarNotificacoesAdmin() {
-    const pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
+
+  async function atualizarNotificacoesAdmin() {
     const badge = document.getElementById('notif-badge');
-    
-    if (badge) {
+    if (!badge) return;
+
+    try {
+      const resposta = await fetch(`${apiUsuariosUrl}/pendentes`);
+      const resultado = await resposta.json();
+      const pendentes = resultado.dados || []; // [ADICIONADO] Lê a propriedade 'dados' do Result Wrapper
+
       if (pendentes.length > 0) {
         badge.innerText = pendentes.length;
         badge.style.display = "inline-block";
       } else {
         badge.style.display = "none";
       }
+    } catch (erro) {
+      console.error("Erro ao atualizar notificações:", erro);
     }
   }
+  // function atualizarNotificacoesAdmin() {
+  //   const pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
+  //   const badge = document.getElementById('notif-badge');
+    
+  //   if (badge) {
+  //     if (pendentes.length > 0) {
+  //       badge.innerText = pendentes.length;
+  //       badge.style.display = "inline-block";
+  //     } else {
+  //       badge.style.display = "none";
+  //     }
+  //   }
+  // }
 
-  function renderizarListaPendentes() {
+  async function renderizarListaPendentes() {
     const container = document.getElementById('lista-pendentes-container');
     if (!container) return;
 
-    const pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
+    try {
+      const resposta = await fetch(`${apiUsuariosUrl}/pendentes`);
+      const resultado = await resposta.json();
+      const pendentes = resultado.dados || []; // [ADICIONADO] Lê 'dados' do Result Wrapper
 
-    if (pendentes.length === 0) {
-      container.innerHTML = '<p style="text-align: center; color: #777;">Nenhuma solicitação pendente no momento.</p>';
-      return;
+      if (pendentes.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #777;">Nenhuma solicitação pendente no momento.</p>';
+        return;
+      }
+
+      // [ALTERAÇÃO] Ajustado para exibir item.nome em destaque e item.email + item.dataCriacao abaixo
+      container.innerHTML = pendentes.map(item => `
+        <div class="item-pendente" data-id="${item.id}">
+          <div class="item-pendente-info">
+            <strong>${item.nome}</strong>
+            <small>${item.email} | Solicitado em: ${new Date(item.dataCriacao).toLocaleDateString('pt-BR')}</small>
+          </div>
+          <div class="item-pendente-acoes">
+            <button class="btn-aceitar-user" onclick="aceitarUsuario(${item.id})">✓ Aceitar</button>
+            <button class="btn-rejeitar-user" onclick="rejeitarUsuario(${item.id})">✕ Rejeitar</button>
+          </div>
+        </div>
+      `).join('');
+    } catch (erro) {
+      console.error("Erro ao carregar pendentes:", erro);
+      container.innerHTML = '<p style="text-align: center; color: red;">Erro ao carregar solicitações pendentes.</p>';
     }
-
-    container.innerHTML = pendentes.map(item => `
-      <div class="item-pendente" data-id="${item.id}">
-        <div class="item-pendente-info">
-          <strong>${item.email}</strong>
-          <small>Perfil solicitado: ${item.perfil} | Data: ${item.data}</small>
-        </div>
-        <div class="item-pendente-acoes">
-          <button class="btn-aceitar-user" onclick="aceitarUsuario(${item.id})">✓ Aceitar</button>
-          <button class="btn-rejeitar-user" onclick="rejeitarUsuario(${item.id})">✕ Rejeitar</button>
-        </div>
-      </div>
-    `).join('');
   }
 
-  window.aceitarUsuario = function(id) {
-    let pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
-    const usuario = pendentes.find(p => p.id === id);
-    
-    pendentes = pendentes.filter(p => p.id !== id);
-    localStorage.setItem('teclibras_pendentes', JSON.stringify(pendentes));
-    
-    atualizarNotificacoesAdmin();
-    renderizarListaPendentes();
-    alert(`Solicitação de ${usuario ? usuario.email : 'usuário'} aceita com sucesso!`);
+  // function renderizarListaPendentes() {
+  //   const container = document.getElementById('lista-pendentes-container');
+  //   if (!container) return;
+
+  //   const pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
+
+  //   if (pendentes.length === 0) {
+  //     container.innerHTML = '<p style="text-align: center; color: #777;">Nenhuma solicitação pendente no momento.</p>';
+  //     return;
+  //   }
+
+  //   container.innerHTML = pendentes.map(item => `
+  //     <div class="item-pendente" data-id="${item.id}">
+  //       <div class="item-pendente-info">
+  //         <strong>${item.email}</strong>
+  //         <small>Perfil solicitado: ${item.perfil} | Data: ${item.data}</small>
+  //       </div>
+  //       <div class="item-pendente-acoes">
+  //         <button class="btn-aceitar-user" onclick="aceitarUsuario(${item.id})">✓ Aceitar</button>
+  //         <button class="btn-rejeitar-user" onclick="rejeitarUsuario(${item.id})">✕ Rejeitar</button>
+  //       </div>
+  //     </div>
+  //   `).join('');
+  // }
+
+
+  window.aceitarUsuario = async function(id) {
+    try {
+      const resposta = await fetch(`${apiUsuariosUrl}/${id}/aprovar`, { method: 'PUT' });
+      const resultado = await resposta.json();
+
+      atualizarNotificacoesAdmin();
+      renderizarListaPendentes();
+      alert(resultado.mensagem || "Solicitação aceita com sucesso!");
+    } catch (erro) {
+      console.error(erro);
+      alert("Erro ao aprovar solicitação no servidor.");
+    }
   };
 
-  window.rejeitarUsuario = function(id) {
-    let pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
-    pendentes = pendentes.filter(p => p.id !== id);
-    localStorage.setItem('teclibras_pendentes', JSON.stringify(pendentes));
+
+  // window.aceitarUsuario = function(id) {
+  //   let pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
+  //   const usuario = pendentes.find(p => p.id === id);
     
-    atualizarNotificacoesAdmin();
-    renderizarListaPendentes();
-    alert("Solicitação rejeitada.");
+  //   pendentes = pendentes.filter(p => p.id !== id);
+  //   localStorage.setItem('teclibras_pendentes', JSON.stringify(pendentes));
+    
+  //   atualizarNotificacoesAdmin();
+  //   renderizarListaPendentes();
+  //   alert(`Solicitação de ${usuario ? usuario.email : 'usuário'} aceita com sucesso!`);
+  // };
+
+
+  window.rejeitarUsuario = async function(id) {
+    try {
+      const resposta = await fetch(`${apiUsuariosUrl}/${id}/recusar`, { method: 'PUT' });
+      const resultado = await resposta.json();
+
+      atualizarNotificacoesAdmin();
+      renderizarListaPendentes();
+      alert(resultado.mensagem || "Solicitação rejeitada.");
+    } catch (erro) {
+      console.error(erro);
+      alert("Erro ao rejeitar solicitação no servidor.");
+    }
   };
+  // window.rejeitarUsuario = function(id) {
+  //   let pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
+  //   pendentes = pendentes.filter(p => p.id !== id);
+  //   localStorage.setItem('teclibras_pendentes', JSON.stringify(pendentes));
+    
+  //   atualizarNotificacoesAdmin();
+  //   renderizarListaPendentes();
+  //   alert("Solicitação rejeitada.");
+  // };
 
   // ===================================================
   // BUSCA E RENDERIZAÇÃO DA TABELA DE USUÁRIOS
@@ -103,7 +195,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const resposta = await fetch(apiUsuariosUrl);
       if (!resposta.ok) throw new Error("Erro ao conectar na rota de usuários");
       
-      const usuarios = await resposta.json();
+      const resultado = await resposta.json();
+      const usuarios = resultado.dados || []; //adicionei
       tabelaCorpo.innerHTML = '';
 
       if (usuarios.length === 0) {
@@ -112,16 +205,38 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       usuarios.forEach(user => {
+        // [ADICIONADO] Diferenciação visual (etiqueta colorida) entre Aluno e Intérprete na listagem
+        const isInterprete = user.perfil === 'INTÉRPRETE';
+        const estiloBadge = isInterprete
+          ? 'background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9;'
+          : 'background: #f1f3f4; color: #5f6368; border: 1px solid #dadce0;';
+
         const tr = document.createElement("tr");
         tr.style.borderBottom = "1px solid #eee";
+        // [ALTERAÇÃO] Exibe Nome + E-mail e a etiqueta com user.tipoExibicao ('Aluno' ou 'Intérprete')
         tr.innerHTML = `
-          <td style="padding: 10px;">${user.id_usuario || user.id || '-'}</td>
-          <td style="padding: 10px;">${user.email || user.nome}</td>
-          <td style="padding: 10px;"><strong>${user.perfil || 'USUARIO'}</strong></td>
-          <td style="padding: 10px;">${user.data_criacao ? new Date(user.data_criacao).toLocaleDateString('pt-BR') : 'Recente'}</td>
+          <td style="padding: 10px;">${user.id}</td>
+          <td style="padding: 10px;"><strong>${user.nome}</strong><br><small style="color: #666;">${user.email}</small></td>
+          <td style="padding: 10px;">
+            <span style="padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; ${estiloBadge}">
+              ${user.tipoExibicao}
+            </span>
+          </td>
+          <td style="padding: 10px;">${user.dataCriacao ? new Date(user.dataCriacao).toLocaleDateString('pt-BR') : 'Recente'}</td>
         `;
         tabelaCorpo.appendChild(tr);
       });
+      // usuarios.forEach(user => {
+      //   const tr = document.createElement("tr");
+      //   tr.style.borderBottom = "1px solid #eee";
+      //   tr.innerHTML = `
+      //     <td style="padding: 10px;">${user.id_usuario || user.id || '-'}</td>
+      //     <td style="padding: 10px;">${user.email || user.nome}</td>
+      //     <td style="padding: 10px;"><strong>${user.perfil || 'USUARIO'}</strong></td>
+      //     <td style="padding: 10px;">${user.data_criacao ? new Date(user.data_criacao).toLocaleDateString('pt-BR') : 'Recente'}</td>
+      //   `;
+      //   tabelaCorpo.appendChild(tr);
+      // });
     } catch (erro) {
       console.error(erro);
       // Fallback enquanto a API do backend não está pronta
@@ -213,7 +328,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const resposta = await fetch(apiUrl);
       if (!resposta.ok) throw new Error("Erro de conexão");
       
-      const sinais = await resposta.json();
+      const resultado = await resposta.json();
+      const sinais = resultado.dados || [];
       container.innerHTML = ''; 
       
       if (sinais.length === 0) {
@@ -268,6 +384,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const searchInput = document.getElementById("search-input");
   const clearSearchBtn = document.getElementById("clear-search");
+
+  if (searchInput) {
+    searchInput.value = "";
+  }
 
   if (searchInput && clearSearchBtn) {
     const filtrarCards = (termo) => {
@@ -422,7 +542,8 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const resposta = await fetch(`${apiUrl}/${id}`);
       if (!resposta.ok) throw new Error("Erro ao buscar dados");
-      const sinal = await resposta.json();
+      const resultado = await resposta.json();
+      const sinal = resultado.dados;
 
       document.getElementById("termo_ti").value = sinal.termoTi;
       document.getElementById("descricao_sinal").value = sinal.descricaoSinal || '';

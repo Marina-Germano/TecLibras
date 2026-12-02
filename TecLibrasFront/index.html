@@ -23,7 +23,7 @@
     </div>
 
     <div class="search-container">
-      <input type="text" id="search-input" placeholder="Buscar sinal..." aria-label="Buscar sinal">
+      <input type="text" id="search-input" placeholder="Buscar sinal..." aria-label="Buscar sinal" autocomplete="off" name="busca-sinais-teclibras">
       <button id="clear-search" class="clear-search-btn" title="Limpar busca" type="button">&times;</button>
     </div>
 
@@ -44,13 +44,8 @@
         <div class="user-icon" id="user-menu-btn" title="Login/Cadastro">👤</div>
         
         <div id="user-dropdown" class="user-dropdown">
-          <div id="login-form-container">
-            <input type="text" id="login-user" placeholder="Usuário ou E-mail">
-            <input type="password" id="login-pass" placeholder="Senha">
-            <button id="btn-entrar">Entrar</button>
-          </div>
-          <div id="logged-container" style="display: none;">
-            <p>Olá, <span id="username-display">Professor</span>!</p>
+          <div id="logged-container">
+            <p>Olá, <span id="username-display">Usuário</span>!</p>
             <button id="btn-sair">Sair</button>
           </div>
         </div>

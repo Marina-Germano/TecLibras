@@ -484,6 +484,10 @@ body.perfil-professor .acoes-card {
     display: flex !important;
 }
 
+body.perfil-interprete .tool-upload, body.perfil-interprete .acoes-card { 
+    display: flex !important; 
+}
+
 /* ===================================================
    MODO ESCURO (Dark Mode)
    =================================================== */

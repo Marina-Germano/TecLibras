@@ -8,7 +8,10 @@ builder.Services.AddControllers();
 // >>>Configuração do Swagger <<<
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
 builder.Services.AddScoped<TecLibrasApi.Data.ISinalRepository, TecLibrasApi.Data.SinalRepository>();
+builder.Services.AddScoped<TecLibrasApi.Data.IUsuarioRepository, TecLibrasApi.Data.UsuarioRepository>();
+builder.Services.AddScoped<TecLibrasApi.Services.IUsuarioService, TecLibrasApi.Services.UsuarioService>();
 // >>> 1. ADICIONAR A POLÍTICA DE CORS AQUI <<<
 builder.Services.AddCors(options =>
 {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using TecLibrasApi.Data;
 using TecLibrasApi.DTOs;
+using TecLibrasApi.Domain.Common;
 
 namespace TecLibrasApi.Controllers // Ajuste para o namespace do seu projeto
 {
@@ -25,7 +26,7 @@ namespace TecLibrasApi.Controllers // Ajuste para o namespace do seu projeto
         public async Task<ActionResult<IEnumerable<SinalResponseDto>>> GetTodos()
         {
             var sinais = await _repository.ObterTodosAsync();
-            return Ok(sinais); // Retorna 200 OK com a lista de sinais
+            return Ok(Result<IEnumerable<SinalResponseDto>>.Ok(sinais, "Sinais carregados com sucesso.")); // Retorna 200 OK com a lista de sinais
         }
 
         // ==========================================
@@ -38,10 +39,10 @@ namespace TecLibrasApi.Controllers // Ajuste para o namespace do seu projeto
             
             if (sinal == null)
             {
-                return NotFound(new { mensagem = "Sinal não encontrado." }); // Retorna 404 Not Found
+                return NotFound(Result<SinalResponseDto>.Falha("Sinal não encontrado.")); // Retorna 404 Not Found
             }
 
-            return Ok(sinal); // Retorna 200 OK com o sinal
+            return Ok(Result<SinalResponseDto>.Ok(sinal, "Sinal encontrado.")); // Retorna 200 OK com o sinal
         }
 
         // ==========================================
@@ -52,18 +53,18 @@ namespace TecLibrasApi.Controllers // Ajuste para o namespace do seu projeto
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(ModelState); // Retorna 400 Bad Request se faltar vídeo, imagem, etc.
+                return BadRequest(Result.Falha("Dados inválidos para cadastro do sinal.", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList())); // Retorna 400 Bad Request se faltar vídeo, imagem, etc.
             }
             try
             {
                 var idGerado = await _repository.AdicionarAsync(dto);
                 
-                return CreatedAtAction(nameof(GetPorId), new { id = idGerado }, new { id = idGerado, mensagem = "Sinal cadastrado com sucesso!" });
+                return CreatedAtAction(nameof(GetPorId), new { id = idGerado }, Result<int>.Ok(idGerado, "Sinal cadastrado com sucesso!"));
             }
             catch (ArgumentException ex)
             {
                 // Captura a mensagem de que a imagem principal é obrigatória e retorna 400 com texto claro
-                return BadRequest(new { mensagem = ex.Message });
+                return BadRequest(Result.Falha(ex.Message));
             }
         }
 
@@ -75,14 +76,14 @@ namespace TecLibrasApi.Controllers // Ajuste para o namespace do seu projeto
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(ModelState);
+                return BadRequest(Result.Falha("Dados inválidos para atualização do sinal.", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList()));
             }
 
             var atualizado = await _repository.AtualizarAsync(id, dto);
 
             if (!atualizado)
             {
-                return NotFound(new { mensagem = "Sinal não encontrado para atualização." });
+                return NotFound(Result.Falha("Sinal não encontrado para atualização."));
             }
 
             return NoContent(); // Retorna 204 No Content (sucesso sem corpo de resposta)
@@ -98,7 +99,7 @@ namespace TecLibrasApi.Controllers // Ajuste para o namespace do seu projeto
 
             if (!excluido)
             {
-                return NotFound(new { mensagem = "Sinal não encontrado para exclusão." });
+                return NotFound(Result.Falha("Sinal não encontrado para exclusão."));
             }
 
             return NoContent(); // Retorna 204 No Content
