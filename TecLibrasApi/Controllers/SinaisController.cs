@@ -1,108 +1,86 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
-using TecLibrasApi.Data;
-using TecLibrasApi.DTOs;
 using TecLibrasApi.Domain.Common;
+using TecLibrasApi.DTOs;
+using TecLibrasApi.Services;
 
-namespace TecLibrasApi.Controllers // Ajuste para o namespace do seu projeto
+namespace TecLibrasApi.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")] // A URL ficará: /api/sinais
+    [Route("api/[controller]")] // /api/sinais
     public class SinaisController : ControllerBase
     {
-        private readonly ISinalRepository _repository;
+        private readonly ISinalService _sinalService;
 
-        // Injeção de dependência do repositório
-        public SinaisController(ISinalRepository repository)
+        public SinaisController(ISinalService sinalService)
         {
-            _repository = repository;
+            _sinalService = sinalService;
         }
 
-        // ==========================================
-        // 1. GET: api/sinais (Buscar todos)
-        // ==========================================
+        // 1. GET: api/sinais
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<SinalResponseDto>>> GetTodos()
+        public async Task<ActionResult<Result<IEnumerable<SinalResponseDto>>>> GetTodos()
         {
-            var sinais = await _repository.ObterTodosAsync();
-            return Ok(Result<IEnumerable<SinalResponseDto>>.Ok(sinais, "Sinais carregados com sucesso.")); // Retorna 200 OK com a lista de sinais
+            var resultado = await _sinalService.ObterTodosAsync();
+            return Ok(resultado);
         }
 
-        // ==========================================
-        // 2. GET: api/sinais/{id} (Buscar por ID)
-        // ==========================================
+        // 2. GET: api/sinais/{id}
         [HttpGet("{id}")]
-        public async Task<ActionResult<SinalResponseDto>> GetPorId(int id)
+        public async Task<ActionResult<Result<SinalResponseDto>>> GetPorId(int id)
         {
-            var sinal = await _repository.ObterPorIdAsync(id);
-            
-            if (sinal == null)
-            {
-                return NotFound(Result<SinalResponseDto>.Falha("Sinal não encontrado.")); // Retorna 404 Not Found
-            }
+            var resultado = await _sinalService.ObterPorIdAsync(id);
+            if (!resultado.Sucesso)
+                return NotFound(resultado);
 
-            return Ok(Result<SinalResponseDto>.Ok(sinal, "Sinal encontrado.")); // Retorna 200 OK com o sinal
+            return Ok(resultado);
         }
 
-        // ==========================================
-        // 3. POST: api/sinais (Cadastrar)
-        // ==========================================
+        // 3. POST: api/sinais
         [HttpPost]
-        public async Task<ActionResult> Cadastrar([FromForm] SalvarSinalDto dto)
+        public async Task<ActionResult<Result<int>>> Cadastrar([FromForm] SalvarSinalDto dto)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(Result.Falha("Dados inválidos para cadastro do sinal.", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList())); // Retorna 400 Bad Request se faltar vídeo, imagem, etc.
+                var erros = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
+                return BadRequest(Result<int>.Falha("Dados inválidos para cadastro do sinal.", erros));
             }
-            try
-            {
-                var idGerado = await _repository.AdicionarAsync(dto);
-                
-                return CreatedAtAction(nameof(GetPorId), new { id = idGerado }, Result<int>.Ok(idGerado, "Sinal cadastrado com sucesso!"));
-            }
-            catch (ArgumentException ex)
-            {
-                // Captura a mensagem de que a imagem principal é obrigatória e retorna 400 com texto claro
-                return BadRequest(Result.Falha(ex.Message));
-            }
+
+            var resultado = await _sinalService.AdicionarAsync(dto);
+            if (!resultado.Sucesso)
+                return BadRequest(resultado);
+
+            return CreatedAtAction(nameof(GetPorId), new { id = resultado.Dados }, resultado);
         }
 
-        // ==========================================
-        // 4. PUT: api/sinais/{id} (Atualizar)
-        // ==========================================
+        // 4. PUT: api/sinais/{id}
         [HttpPut("{id}")]
-        public async Task<ActionResult> Atualizar(int id, [FromForm] SalvarSinalDto dto)
+        public async Task<ActionResult<Result>> Atualizar(int id, [FromForm] SalvarSinalDto dto)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(Result.Falha("Dados inválidos para atualização do sinal.", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList()));
+                var erros = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
+                return BadRequest(Result.Falha("Dados inválidos para atualização do sinal.", erros));
             }
 
-            var atualizado = await _repository.AtualizarAsync(id, dto);
+            var resultado = await _sinalService.AtualizarAsync(id, dto);
+            if (!resultado.Sucesso)
+                return BadRequest(resultado);
 
-            if (!atualizado)
-            {
-                return NotFound(Result.Falha("Sinal não encontrado para atualização."));
-            }
-
-            return NoContent(); // Retorna 204 No Content (sucesso sem corpo de resposta)
+            return Ok(resultado);
         }
 
-         // ==========================================
-        // 5. DELETE: api/sinais/{id} (Excluir)
-        // ==========================================
+        // 5. DELETE: api/sinais/{id}
         [HttpDelete("{id}")]
-        public async Task<ActionResult> Excluir(int id)
+        public async Task<ActionResult<Result>> Excluir(int id)
         {
-            var excluido = await _repository.ExcluirAsync(id);
+            var resultado = await _sinalService.ExcluirAsync(id);
+            if (!resultado.Sucesso)
+                return NotFound(resultado);
 
-            if (!excluido)
-            {
-                return NotFound(Result.Falha("Sinal não encontrado para exclusão."));
-            }
-
-            return NoContent(); // Retorna 204 No Content
+            return Ok(resultado);
         }
     }
 }
