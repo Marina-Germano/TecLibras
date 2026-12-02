@@ -60,19 +60,6 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("Erro ao atualizar notificações:", erro);
     }
   }
-  // function atualizarNotificacoesAdmin() {
-  //   const pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
-  //   const badge = document.getElementById('notif-badge');
-    
-  //   if (badge) {
-  //     if (pendentes.length > 0) {
-  //       badge.innerText = pendentes.length;
-  //       badge.style.display = "inline-block";
-  //     } else {
-  //       badge.style.display = "none";
-  //     }
-  //   }
-  // }
 
   async function renderizarListaPendentes() {
     const container = document.getElementById('lista-pendentes-container');
@@ -107,32 +94,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // function renderizarListaPendentes() {
-  //   const container = document.getElementById('lista-pendentes-container');
-  //   if (!container) return;
-
-  //   const pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
-
-  //   if (pendentes.length === 0) {
-  //     container.innerHTML = '<p style="text-align: center; color: #777;">Nenhuma solicitação pendente no momento.</p>';
-  //     return;
-  //   }
-
-  //   container.innerHTML = pendentes.map(item => `
-  //     <div class="item-pendente" data-id="${item.id}">
-  //       <div class="item-pendente-info">
-  //         <strong>${item.email}</strong>
-  //         <small>Perfil solicitado: ${item.perfil} | Data: ${item.data}</small>
-  //       </div>
-  //       <div class="item-pendente-acoes">
-  //         <button class="btn-aceitar-user" onclick="aceitarUsuario(${item.id})">✓ Aceitar</button>
-  //         <button class="btn-rejeitar-user" onclick="rejeitarUsuario(${item.id})">✕ Rejeitar</button>
-  //       </div>
-  //     </div>
-  //   `).join('');
-  // }
-
-
   window.aceitarUsuario = async function(id) {
     try {
       const resposta = await fetch(`${apiUsuariosUrl}/${id}/aprovar`, { method: 'PUT' });
@@ -148,19 +109,6 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
 
-  // window.aceitarUsuario = function(id) {
-  //   let pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
-  //   const usuario = pendentes.find(p => p.id === id);
-    
-  //   pendentes = pendentes.filter(p => p.id !== id);
-  //   localStorage.setItem('teclibras_pendentes', JSON.stringify(pendentes));
-    
-  //   atualizarNotificacoesAdmin();
-  //   renderizarListaPendentes();
-  //   alert(`Solicitação de ${usuario ? usuario.email : 'usuário'} aceita com sucesso!`);
-  // };
-
-
   window.rejeitarUsuario = async function(id) {
     try {
       const resposta = await fetch(`${apiUsuariosUrl}/${id}/recusar`, { method: 'PUT' });
@@ -174,15 +122,6 @@ document.addEventListener("DOMContentLoaded", () => {
       alert("Erro ao rejeitar solicitação no servidor.");
     }
   };
-  // window.rejeitarUsuario = function(id) {
-  //   let pendentes = JSON.parse(localStorage.getItem('teclibras_pendentes')) || [];
-  //   pendentes = pendentes.filter(p => p.id !== id);
-  //   localStorage.setItem('teclibras_pendentes', JSON.stringify(pendentes));
-    
-  //   atualizarNotificacoesAdmin();
-  //   renderizarListaPendentes();
-  //   alert("Solicitação rejeitada.");
-  // };
 
   // ===================================================
   // BUSCA E RENDERIZAÇÃO DA TABELA DE USUÁRIOS
@@ -226,17 +165,6 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
         tabelaCorpo.appendChild(tr);
       });
-      // usuarios.forEach(user => {
-      //   const tr = document.createElement("tr");
-      //   tr.style.borderBottom = "1px solid #eee";
-      //   tr.innerHTML = `
-      //     <td style="padding: 10px;">${user.id_usuario || user.id || '-'}</td>
-      //     <td style="padding: 10px;">${user.email || user.nome}</td>
-      //     <td style="padding: 10px;"><strong>${user.perfil || 'USUARIO'}</strong></td>
-      //     <td style="padding: 10px;">${user.data_criacao ? new Date(user.data_criacao).toLocaleDateString('pt-BR') : 'Recente'}</td>
-      //   `;
-      //   tabelaCorpo.appendChild(tr);
-      // });
     } catch (erro) {
       console.error(erro);
       // Fallback enquanto a API do backend não está pronta
@@ -247,6 +175,51 @@ document.addEventListener("DOMContentLoaded", () => {
           </td>
         </tr>
       `;
+    }
+  }
+
+  // ===================================================
+  // PREENCHER SELECT DE INTÉRPRETES NO MODAL DE SINAL
+  // ===================================================
+  async function carregarSelectInterpretes(idSelecionado = "") {
+    const selectInterprete = document.getElementById("id_interprete");
+    if (!selectInterprete) return;
+
+    try {
+      const resposta = await fetch(apiUsuariosUrl);
+      const resultado = await resposta.json();
+      const usuarios = resultado.dados || [];
+
+      // Filtra apenas usuários aprovados como INTÉRPRETE
+      const interpretes = usuarios.filter(u => u.perfil === "INTÉRPRETE");
+      //const admin = usuarios.filter(u => u.perfil === "ADMIN");
+
+      selectInterprete.innerHTML = '<option value="" disabled selected>Selecione o intérprete...</option>';
+
+      if (interpretes.length === 0) {
+        selectInterprete.innerHTML += '<option value="" disabled>Nenhum intérprete aprovado encontrado</option>';
+        return;
+      }
+
+      interpretes.forEach(interp => {
+        const option = document.createElement("option");
+        option.value = interp.id; // Envia o ID para a API
+        option.textContent = interp.nome; // Mostra o Nome na tela
+        selectInterprete.appendChild(option);
+      });
+
+      // Se estiver editando um sinal existente, já deixa o intérprete dele selecionado
+      if (idSelecionado) {
+        selectInterprete.value = String(idSelecionado);
+      } else {
+        // Bônus: se quem está logado agora é um intérprete, já pré-seleciona o nome dele!
+        const idLogado = localStorage.getItem("teclibras_id");
+        if (idLogado && interpretes.some(i => String(i.id) === String(idLogado))) {
+          selectInterprete.value = String(idLogado);
+        }
+      }
+    } catch (erro) {
+      console.error("Erro ao carregar intérpretes:", erro);
     }
   }
 
@@ -464,11 +437,12 @@ document.addEventListener("DOMContentLoaded", () => {
   let sinalEditandoId = null;
 
   if (btnUpload && modal) {
-    btnUpload.addEventListener("click", () => {
+    btnUpload.addEventListener("click", async () => {
       sinalEditandoId = null;
       document.querySelectorAll("#modal-upload input, #modal-upload textarea").forEach(campo => {
         campo.value = "";
       });
+      await carregarSelectInterpretes();
       modal.style.display = "block";
     });
   }
@@ -486,8 +460,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const imagemInput = document.getElementById("imagem_arquivo");
       const imagemSecInput = document.getElementById("imagem_secundaria_arquivo");
 
-      if (!termo || !videoUrl) {
-        alert("O termo e o link do vídeo são obrigatórios!");
+      if (!termo || !videoUrl || !interprete) {
+        alert("O termo, o intérprete e o link do vídeo são obrigatórios!");
         return;
       }
 
@@ -547,7 +521,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       document.getElementById("termo_ti").value = sinal.termoTi;
       document.getElementById("descricao_sinal").value = sinal.descricaoSinal || '';
-      document.getElementById("id_interprete").value = sinal.idInterprete || '';
+      await carregarSelectInterpretes(sinal.idInterprete || "");
       document.getElementById("video_url").value = sinal.video.url.replace("embed/", "watch?v=");
 
       modal.style.display = "block";
